@@ -136,3 +136,4 @@ Everything else that isn't recyclable in standard single-stream bins.
 |---|---|---|
 | 2026-09-29 | Rickey Johnson | Initial skeleton created |
 | 2026-10-04 | John Sampson | Completed 41-category TACO mapping, EPA edge cases, and app guidance cards |
+| 2026-12-02 | John Sampson / Team | Aligned counts with cleaned Checkpoint 3 dataset: 815 usable of 1,030 screened crops across 589 source photos (392 `recycling`, 89 `special_handling`, 334 `trash`); flagged `plastic film` vs. `single-use carrier bag` visual overlap for future revision |

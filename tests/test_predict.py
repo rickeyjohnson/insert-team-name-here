@@ -43,3 +43,16 @@ def test_real_predictor_architecture_forward():
     assert 0.0 <= res["confidence"] <= 1.0
     assert sum(res["probs"].values()) == pytest.approx(1.0, 0.001)
     assert len(res["probs"]) == 3
+
+
+def test_real_predictor_gradcam_returns_rgb_images():
+    pred = predict.Predictor(checkpoint_path=None, device="cpu")
+    im = Image.new("RGB", (300, 240), color=(120, 180, 90))
+
+    cropped, overlay, cls_name = pred.explain_gradcam(im)
+
+    assert cropped.size == (config.IMG_SIZE, config.IMG_SIZE)
+    assert overlay.size == (config.IMG_SIZE, config.IMG_SIZE)
+    assert cropped.mode == "RGB"
+    assert overlay.mode == "RGB"
+    assert cls_name in config.CLASSES

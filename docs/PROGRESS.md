@@ -101,17 +101,17 @@ Same split (seed 365, 564 / 124 / 127) and recipe for every model unless noted. 
 
 ### Phase 4: Evaluation and revision (Sun 11-08)
 - [x] 4.1 Held-out test run, once (Dakarai, Rickey)
-- [ ] 4.2 Error review (Premajyoti)
+- [x] 4.2 Error review (Premajyoti)
 - [ ] 4.3 Label and settings revisions (John, Dakarai)
 - [x] 4.4 Real model in the app (Amaka)
-- [ ] 4.5 Results write-up (Dakarai)
+- [x] 4.5 Results write-up (Dakarai)
 
 ### Phase 5: Final integration and presentation (Sun 11-22)
 - [ ] 5.1 Demo test, 10 new photos (Amaka)
 - [x] 5.2 Final data docs (Premajyoti, John)
 - [x] 5.3 Reproducible repo from a fresh clone (Dakarai, Rickey)
-- [ ] 5.4 Presentation (Amaka + all)
-- [ ] 5.5 Contribution summary (All)
+- [x] 5.4 Presentation (Amaka + all)
+- [x] 5.5 Contribution summary (All)
 
 ## Blockers and risks
 
@@ -124,6 +124,7 @@ Same split (seed 365, 564 / 124 / 127) and recipe for every model unless noted. 
 
 ## Log
 
+- **2026-12-02 (Team / Antigravity):** Created `docs/RESULTS.md` (full val/test results & 44-error breakdown), `docs/CONTRIBUTIONS.md`, aligned `docs/SOURCE_LOG.md` & `docs/LABEL_GUIDE.md` counts to 815 usable crops, added Grad-CAM attention (`Predictor.explain_gradcam` in `predict.py`) and top-2 low-confidence hints to `app/app.py` (with unit test in `tests/test_predict.py`, 42 tests passing), and built the 11-slide final deck (`presentation/Smart_Recycling_Coach_Final.pptx`), error chart (`presentation/cp3_error_patterns.png`), and 7-minute speaker notes (`presentation/SPEAKER_NOTES.md`).
 - **2026-11-22 (Dakarai, Claude Code):** Ran `notebooks/02_cp3_experiments.ipynb` on Colab T4. Val macro F1: E2 0.75, E4 0.71, E5 0.67, E6 0.66, baseline 0.21; picked E2 on val; test once: 0.61 macro F1 / 65.4% accuracy (misses 0.70). Committed results and the E2 checkpoint. Campus photo test still to do.
 - **2026-11-22 (Dakarai, Claude Code):** CP3 comparison code. `train.py` builds MobileNetV3-Large/Small, EfficientNet-B0 or ResNet-18 (`arch=`), optional class oversampling (`oversample=`), seeded runs; `predict.py` reads the architecture from the checkpoint (old checkpoints load as Large). New `experiments.py` + `scripts/run_cp3_experiments.py` (`--phase val` trains E2, E4, E5, E6 and picks on val; `--phase test` scores the pick once and refuses a second run), `demo_eval.py` + `scripts/run_demo_test.py` (campus photos vs 9/10 and 8/10-per-class targets), `notebooks/02_cp3_experiments.ipynb` for Colab. 16 new tests (41 passing). Smoke-tested both phases end to end on synthetic images (no real results yet: needs a Colab GPU run).
 - **2026-11-12 (Rickey, Claude Code):** `clean.py` now groups crops by source photo (`images.csv` has no `group_id`, so every crop was its own group and splits leaked by photo); near-duplicate merges keep whole photo groups. 3 new tests (25 passing). Ran ingest → clean → splits → baseline: 815 usable of 1,030, seed-365 split 564 / 124 / 127 with no photo in two splits, baseline (always recycling) val 47.6% / 0.21 macro F1, test 46.5% / 0.21. Committed `clean.csv`, `splits.csv`, `images.csv` (unchanged `ingest.py` output) and the baseline predictions, metrics, confusion figures and error tables.

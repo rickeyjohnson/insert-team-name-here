@@ -41,6 +41,11 @@ with st.sidebar:
         step=0.05,
         help="Predictions below this score show an uncertain warning.",
     )
+    show_gradcam = st.checkbox(
+        "Show Model Attention (Grad-CAM)",
+        value=True,
+        help="Highlight image regions that influenced the model's top prediction.",
+    )
 
     st.markdown("---")
     st.subheader("👥 Project Team")
@@ -123,8 +128,12 @@ if image_input is not None:
         st.metric("Top Confidence", f"{confidence:.1%}")
 
     if is_low_conf:
+        top2 = sorted(probs.items(), key=lambda kv: kv[1], reverse=True)[:2]
+        top2_text = " · ".join(
+            f"**{config.DISPLAY_NAMES.get(k, k)}** ({v:.1%})" for k, v in top2
+        )
         st.error(
-            "⚠️ **Low Confidence Prediction:** The AI is unsure about this item. "
+            f"⚠️ **Low Confidence Prediction:** The AI is unsure about this item (top two guesses: {top2_text}). "
             "Please check the posted campus bin signage, consult the Label Guide, "
             "or contact Facilities Services before disposing."
         )
@@ -140,6 +149,19 @@ if image_input is not None:
                 st.progress(prob_val)
             with col_r:
                 st.write(f"{prob_val:.1%}")
+
+    if show_gradcam and isinstance(predictor, Predictor):
+        with st.expander("🔍 Model Attention (Grad-CAM)", expanded=False):
+            cropped_view, cam_overlay, explained_cls = predictor.explain_gradcam(image_input)
+            c1, c2 = st.columns(2)
+            with c1:
+                st.image(cropped_view, caption="Model Input (224×224 Center Crop)", use_container_width=True)
+            with c2:
+                st.image(
+                    cam_overlay,
+                    caption=f"Grad-CAM Focus ({config.DISPLAY_NAMES.get(explained_cls, explained_cls)})",
+                    use_container_width=True,
+                )
 else:
     st.markdown("---")
     st.info("👆 Upload or snap a photo of an item above to get disposal recommendations.")

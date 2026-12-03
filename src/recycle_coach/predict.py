@@ -7,12 +7,15 @@ Writes: (nothing; returns {label, confidence, probs, guidance})
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional, Tuple, Union
 
+import matplotlib
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from PIL import Image, ImageOps
+from torchvision import transforms
 
 from recycle_coach import config
 from recycle_coach.dataset import get_transforms
@@ -112,6 +115,80 @@ class Predictor:
             "guidance": guidance,
             "low_confidence": is_low_confidence,
         }
+
+    def _target_conv_layer(self) -> nn.Module:
+        """Return the final spatial feature layer for Grad-CAM."""
+        if self.arch == "resnet18":
+            return self.model.layer4[-1]
+        return self.model.features[-1]
+
+    def explain_gradcam(
+        self,
+        image: Union[Image.Image, Path, str],
+        target_class: Optional[str] = None,
+        alpha: float = 0.45,
+    ) -> Tuple[Image.Image, Image.Image, str]:
+        """Compute a Grad-CAM attention overlay on the 224x224 center-cropped input.
+
+        Returns:
+            (cropped_224_rgb, gradcam_overlay_rgb, explained_class)
+        """
+        if not isinstance(image, Image.Image):
+            with Image.open(image) as raw:
+                pil_img = ImageOps.exif_transpose(raw).convert("RGB")
+        else:
+            pil_img = ImageOps.exif_transpose(image).convert("RGB")
+
+        crop_transform = transforms.Compose([
+            transforms.Resize(256),
+            transforms.CenterCrop(config.IMG_SIZE),
+        ])
+        cropped_pil = crop_transform(pil_img)
+        tensor = self.transform(pil_img).unsqueeze(0).to(self.device)
+
+        activations: list[torch.Tensor] = []
+        gradients: list[torch.Tensor] = []
+
+        def _fwd_hook(_module: nn.Module, _inp: Any, out: torch.Tensor) -> None:
+            activations.append(out)
+            out.register_hook(lambda grad: gradients.append(grad))
+
+        handle = self._target_conv_layer().register_forward_hook(_fwd_hook)
+        try:
+            with torch.enable_grad():
+                self.model.zero_grad(set_to_none=True)
+                logits = self.model(tensor)
+                if target_class is not None and target_class in config.CLASS_TO_INDEX:
+                    class_idx = config.CLASS_TO_INDEX[target_class]
+                else:
+                    class_idx = int(torch.argmax(logits, dim=1).item())
+                logits[0, class_idx].backward()
+
+            act = activations[0].detach()
+            grad = gradients[0].detach()
+            weights = grad.mean(dim=(2, 3), keepdim=True)
+            cam = F.relu((weights * act).sum(dim=1, keepdim=True))
+            cam = F.interpolate(
+                cam,
+                size=(config.IMG_SIZE, config.IMG_SIZE),
+                mode="bilinear",
+                align_corners=False,
+            )[0, 0].cpu().numpy()
+
+            cam_min, cam_max = float(cam.min()), float(cam.max())
+            if cam_max > cam_min:
+                cam = (cam - cam_min) / (cam_max - cam_min)
+            else:
+                cam = np.zeros_like(cam)
+
+            cmap = matplotlib.colormaps.get_cmap("inferno")
+            heat_rgb = (cmap(cam)[..., :3] * 255.0).astype(np.uint8)
+            base_rgb = np.asarray(cropped_pil, dtype=np.float32)
+            blended = ((1.0 - alpha) * base_rgb + alpha * heat_rgb.astype(np.float32)).clip(0, 255).astype(np.uint8)
+            return cropped_pil, Image.fromarray(blended, mode="RGB"), self.classes[class_idx]
+        finally:
+            handle.remove()
+            self.model.zero_grad(set_to_none=True)
 
 
 class FakePredictor:
