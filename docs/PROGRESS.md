@@ -61,7 +61,7 @@ Same split (seed 365, 564 / 124 / 127) and recipe for every model unless noted. 
 | Member | Working on | Next | Blocked by | Updated |
 |---|---|---|---|---|
 | Dakarai | Modular package fine-tuning (`train.py`, `predict.py`) | Hyperparameter tuning to push test macro F1 ≥ 0.70 | — | 2026-11-12 |
-| Rickey | Fixed photo grouping in `clean.py`; committed `clean.csv`, `splits.csv` (564 / 124 / 127) and baseline results | Model val and test tables once Dakarai retrains on the new split | Dakarai's retrain | 2026-11-12 |
+| Rickey | Simplified slide 4 (splits and baseline) of the final deck; photo-grouped split, baseline and metrics are done | Present slides 4–5 | — | 2026-12-03 |
 | John | Modular ingest (`ingest.py`), label guide (`LABEL_GUIDE.md`) | Ingest team photos when collected | — | 2026-11-12 |
 | Amaka | Streamlit interactive demo (`app/app.py`) | 10 new test photos user flow testing | — | 2026-11-12 |
 | Premajyoti | Dataset documentation (`DATA_CARD.md`, `SOURCE_LOG.md`) | Detailed error pattern report from test predictions | — | 2026-11-12 |
@@ -124,6 +124,7 @@ Same split (seed 365, 564 / 124 / 127) and recipe for every model unless noted. 
 
 ## Log
 
+- **2026-12-03 (Rickey, Claude Code):** Simplified slide 4 of `presentation/Smart_Recycling_Coach_Final.pptx` (two cards with big numbers instead of seven bullets and a confusion matrix). Corrected the slide 4 notes (PowerPoint and `SPEAKER_NOTES.md`): the 37-of-123 leak was in the package's first `clean.py`, not the Checkpoint 1 notebook, which grouped crops by photo.
 - **2026-12-02 (Team / Antigravity):** Created `docs/RESULTS.md` (full val/test results & 44-error breakdown), `docs/CONTRIBUTIONS.md`, aligned `docs/SOURCE_LOG.md` & `docs/LABEL_GUIDE.md` counts to 815 usable crops, added Grad-CAM attention (`Predictor.explain_gradcam` in `predict.py`) and top-2 low-confidence hints to `app/app.py` (with unit test in `tests/test_predict.py`, 42 tests passing), and built the 11-slide final deck (`presentation/Smart_Recycling_Coach_Final.pptx`), error chart (`presentation/cp3_error_patterns.png`), and 7-minute speaker notes (`presentation/SPEAKER_NOTES.md`).
 - **2026-11-22 (Dakarai, Claude Code):** Ran `notebooks/02_cp3_experiments.ipynb` on Colab T4. Val macro F1: E2 0.75, E4 0.71, E5 0.67, E6 0.66, baseline 0.21; picked E2 on val; test once: 0.61 macro F1 / 65.4% accuracy (misses 0.70). Committed results and the E2 checkpoint. Campus photo test still to do.
 - **2026-11-22 (Dakarai, Claude Code):** CP3 comparison code. `train.py` builds MobileNetV3-Large/Small, EfficientNet-B0 or ResNet-18 (`arch=`), optional class oversampling (`oversample=`), seeded runs; `predict.py` reads the architecture from the checkpoint (old checkpoints load as Large). New `experiments.py` + `scripts/run_cp3_experiments.py` (`--phase val` trains E2, E4, E5, E6 and picks on val; `--phase test` scores the pick once and refuses a second run), `demo_eval.py` + `scripts/run_demo_test.py` (campus photos vs 9/10 and 8/10-per-class targets), `notebooks/02_cp3_experiments.ipynb` for Colab. 16 new tests (41 passing). Smoke-tested both phases end to end on synthetic images (no real results yet: needs a Colab GPU run).
